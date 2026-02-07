@@ -5,7 +5,7 @@ import librarymanagementsystem.Book;
 /**
  * A lightweight entry stored in the BST index.
  *
- * We keep the bookId as the primary key used for ordering,
+ * we keep the bookId as the primary key used for ordering,
  * and a reference to the Book so we can display the full title/status
  * when traversing the tree.
  */

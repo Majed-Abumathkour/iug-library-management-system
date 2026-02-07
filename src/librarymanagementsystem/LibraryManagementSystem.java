@@ -4,17 +4,22 @@ import java.util.Scanner;
 import librarymanagementsystem.datastructures.ArrayList;
 import librarymanagementsystem.datastructures.Queue;
 import librarymanagementsystem.datastructures.Stack;
+import librarymanagementsystem.trees.BinaryTree;
+import librarymanagementsystem.trees.BookIdComparator;
+import librarymanagementsystem.trees.BookIndexEntry;
 
 /**
  * @author Majed A. M. Abumathkour - 120221624
  * 
- * Phase 2 refactor of the Library Management System.
+ * Phase 3 extension of the Library Management System.
  *
  * Changes compared to Phase 1:
  * - Replaced fixed arrays with a custom dynamic ArrayList for core storage.
  * - Added per-book waitlists using a custom LinkedList.
  * - Added undo functionality using a custom Stack.
  * - Added service desk requests using a custom Queue.
+ * - Phase 3 adds a BST index for sorted inventory, fast search, range search,
+ *   and a Tree Explorer traversal demo.
  */
 public class LibraryManagementSystem {
 
@@ -27,6 +32,10 @@ public class LibraryManagementSystem {
 
     // Service desk request queue (FIFO).
     private static final Queue<Request> requestQueue = new Queue<>();
+
+    // BST index for books (Phase 3).
+    private static final BinaryTree<BookIndexEntry> bookIndex = new BinaryTree<>();
+    private static final BookIdComparator bookIdComparator = new BookIdComparator();
 
     // Input scanner for all user interactions.
     private static final Scanner scanner = new Scanner(System.in);
@@ -41,33 +50,48 @@ public class LibraryManagementSystem {
                     addBook();
                     break;
                 case 2:
-                    borrowBook();
+                    removeBook();
                     break;
                 case 3:
-                    returnBook();
+                    borrowBook();
                     break;
                 case 4:
-                    viewLibraryInventory();
+                    returnBook();
                     break;
                 case 5:
-                    viewBorrowedBooks();
+                    viewLibraryInventory();
                     break;
                 case 6:
-                    joinWaitlist();
+                    viewBorrowedBooks();
                     break;
                 case 7:
-                    undoLastAction();
+                    joinWaitlist();
                     break;
                 case 8:
-                    addRequest();
+                    undoLastAction();
                     break;
                 case 9:
-                    processNextRequest();
+                    addRequest();
                     break;
                 case 10:
-                    viewPendingRequests();
+                    processNextRequest();
                     break;
                 case 11:
+                    viewPendingRequests();
+                    break;
+                case 12:
+                    viewInventorySortedById();
+                    break;
+                case 13:
+                    searchBookById();
+                    break;
+                case 14:
+                    findBooksByIdRange();
+                    break;
+                case 15:
+                    treeExplorer();
+                    break;
+                case 16:
                     System.out.println("Thank you for using my application\n"
                             + "Made with <3 by MAJED A. M. ABUMATHKOUR - 120221624\n"
                             + "Goodbye!");
@@ -82,21 +106,26 @@ public class LibraryManagementSystem {
     private static void printMenu() {
         System.out.println("===== Simple Library Management System =====");
         System.out.println("1. Add Book");
-        System.out.println("2. Borrow Book");
-        System.out.println("3. Return Book");
-        System.out.println("4. View Library Inventory");
-        System.out.println("5. View Borrowed Books");
-        System.out.println("6. Join Waitlist");
-        System.out.println("7. Undo Last Action");
-        System.out.println("8. Add Request");
-        System.out.println("9. Process Next Request");
-        System.out.println("10. View Pending Requests");
-        System.out.println("11. Exit");
-        System.out.print("Enter your choice (1-11): ");
+        System.out.println("2. Remove Book");
+        System.out.println("3. Borrow Book");
+        System.out.println("4. Return Book");
+        System.out.println("5. View Library Inventory (Original)");
+        System.out.println("6. View Borrowed Books");
+        System.out.println("7. Join Waitlist");
+        System.out.println("8. Undo Last Action");
+        System.out.println("9. Add Request");
+        System.out.println("10. Process Next Request");
+        System.out.println("11. View Pending Requests");
+        System.out.println("12. View Inventory Sorted by Book ID (BST InOrder)");
+        System.out.println("13. Search Book by ID (BST contains)");
+        System.out.println("14. Find Books by ID Range (BST rangeSearch)");
+        System.out.println("15. Tree Explorer (Traversals + Height)");
+        System.out.println("16. Exit");
+        System.out.print("Enter your choice (1-16): ");
     }
 
     /**
-     * Reads a valid menu choice between 1 and 11.
+     * Reads a valid menu choice between 1 and 16.
      * This keeps the menu robust against non-integer inputs.
      */
     private static int readMenuChoice() {
@@ -104,12 +133,12 @@ public class LibraryManagementSystem {
             String line = scanner.nextLine().trim();
             try {
                 int choice = Integer.parseInt(line);
-                if (choice >= 1 && choice <= 11) {
+                if (choice >= 1 && choice <= 16) {
                     return choice;
                 }
-                System.out.print("Invalid option. Enter a number between 1 and 11: ");
+                System.out.print("Invalid option. Enter a number between 1 and 16: ");
             } catch (NumberFormatException e) {
-                System.out.print("Invalid input. Enter a number between 1 and 11: ");
+                System.out.print("Invalid input. Enter a number between 1 and 16: ");
             }
         }
     }
@@ -211,12 +240,42 @@ public class LibraryManagementSystem {
 
         Book book = new Book(bookId, title);
         library.add(book);
+        // Keep the BST index in sync with the library storage.
+        bookIndex.add(new BookIndexEntry(bookId, book), bookIdComparator);
         actionHistory.push(Action.addBook(book));
 
         System.out.println("Book added successfully.");
     }
 
     /**
+     * Removes a book from the library and the BST index (US-T3).
+     * This also removes the book from the borrowed list if present.
+     */
+    private static void removeBook() {
+        String bookId = readValidBookID();
+        Book book = findBookInLibrary(bookId);
+
+        if (book == null) {
+            System.out.println("Error: Book not found in library.");
+            return;
+        }
+
+        boolean wasBorrowed = findBookIndexInBorrowed(bookId) != -1;
+
+        // Remove from borrowed list if the book is currently borrowed.
+        removeFromBorrowedIfPresent(book);
+
+        // Remove from BST index and main library list.
+        removeFromIndexIfPresent(book);
+        removeFromLibraryIfPresent(book);
+
+        // Record removal so undo can restore the book and its state.
+        actionHistory.push(Action.removeBook(book, wasBorrowed));
+
+        System.out.println("Book removed successfully.");
+    }
+
+/**
      * Manual borrow entry point (reads input then delegates to shared logic).
      */
     private static void borrowBook() {
@@ -340,6 +399,7 @@ public class LibraryManagementSystem {
             case ADD_BOOK:
                 // Remove the book from all storage to fully revert the add.
                 removeFromBorrowedIfPresent(book);
+                removeFromIndexIfPresent(book);
                 removeFromLibraryIfPresent(book);
                 book.setAvailable(true);
                 System.out.println("Undo: Book addition removed.");
@@ -367,6 +427,18 @@ public class LibraryManagementSystem {
                 } else {
                     System.out.println("Undo: Waitlist join could not be reverted (user not found).");
                 }
+                break;
+            case REMOVE_BOOK:
+                // Restore the book to library + BST, and borrowed state if needed.
+                library.add(book);
+                bookIndex.add(new BookIndexEntry(book.getBookId(), book), bookIdComparator);
+                if (action.getWasBorrowed()) {
+                    book.setAvailable(false);
+                    addToBorrowedIfMissing(book);
+                } else {
+                    book.setAvailable(true);
+                }
+                System.out.println("Undo: Book removal reverted.");
                 break;
             default:
                 System.out.println("Undo: Unknown action type.");
@@ -445,6 +517,130 @@ public class LibraryManagementSystem {
         }
     }
 
+// ---------------------------------------- Phase 3 BST Features ----------------------------------------
+    /**
+     * Displays the library inventory sorted by Book ID using BST InOrder traversal.
+     */
+    private static void viewInventorySortedById() {
+        System.out.println("----- Inventory Sorted by Book ID (BST) -----");
+        if (library.isEmpty()) {
+            System.out.println("No books in the library.");
+            return;
+        }
+        bookIndex.inOrder();
+    }
+
+    /**
+     * Searches for a book by ID using the BST contains method.
+     */
+    private static void searchBookById() {
+        String bookId = readValidBookID();
+        BookIndexEntry probe = new BookIndexEntry(bookId, null);
+        boolean found = bookIndex.contains(probe, bookIdComparator);
+        if (!found) {
+            System.out.println("Book not found in BST index.");
+            return;
+        }
+        Book book = findBookInLibrary(bookId);
+        if (book == null) {
+            System.out.println("Book not found in library storage.");
+            return;
+        }
+        System.out.println("Found: " + book);
+    }
+
+    /**
+     * Finds books within an ID range using BST rangeSearch with pruning.
+     */
+    private static void findBooksByIdRange() {
+        System.out.println("Enter the ID range (e.g., B100 to B250).");
+        String minId = readValidBookID();
+        String maxId = readValidBookID();
+
+        BookIndexEntry minEntry = new BookIndexEntry(minId, null);
+        BookIndexEntry maxEntry = new BookIndexEntry(maxId, null);
+
+        // If user entered a reversed range, swap to keep min <= max.
+        if (bookIdComparator.compare(minEntry, maxEntry) > 0) {
+            BookIndexEntry tmp = minEntry;
+            minEntry = maxEntry;
+            maxEntry = tmp;
+        }
+
+        ArrayList<BookIndexEntry> results = bookIndex.rangeSearch(minEntry, maxEntry, bookIdComparator);
+        if (results.isEmpty()) {
+            System.out.println("No books found in this range.");
+            return;
+        }
+
+        System.out.println("----- Range Search Results -----");
+        for (int i = 0; i < results.size(); i++) {
+            System.out.println(results.get(i));
+        }
+    }
+
+    /**
+     * Tree Explorer submenu that shows DFS/BFS traversals and tree height.
+     */
+    private static void treeExplorer() {
+        if (library.isEmpty()) {
+            System.out.println("Tree is empty. Add books first.");
+            return;
+        }
+
+        while (true) {
+            printTreeExplorerMenu();
+            int choice = readTreeExplorerChoice();
+
+            switch (choice) {
+                case 1:
+                    bookIndex.inOrder();
+                    break;
+                case 2:
+                    bookIndex.preOrder();
+                    break;
+                case 3:
+                    bookIndex.postOrder();
+                    break;
+                case 4:
+                    bookIndex.breadthTraverse();
+                    break;
+                case 5:
+                    System.out.println("Tree height: " + bookIndex.height());
+                    break;
+                case 6:
+                    return;
+            }
+            System.out.println();
+        }
+    }
+
+    private static void printTreeExplorerMenu() {
+        System.out.println("----- Tree Explorer -----");
+        System.out.println("1. InOrder traversal (sorted output)");
+        System.out.println("2. PreOrder traversal (root-first)");
+        System.out.println("3. PostOrder traversal (root-last)");
+        System.out.println("4. Breadth-first traversal (level order)");
+        System.out.println("5. Tree height");
+        System.out.println("6. Back to main menu");
+        System.out.print("Enter your choice (1-6): ");
+    }
+
+    private static int readTreeExplorerChoice() {
+        while (true) {
+            String line = scanner.nextLine().trim();
+            try {
+                int choice = Integer.parseInt(line);
+                if (choice >= 1 && choice <= 6) {
+                    return choice;
+                }
+                System.out.print("Invalid option. Enter a number between 1 and 6: ");
+            } catch (NumberFormatException e) {
+                System.out.print("Invalid input. Enter a number between 1 and 6: ");
+            }
+        }
+    }
+
 // ---------------------------------------- Storage Helpers ----------------------------------------
     private static void addToBorrowedIfMissing(Book book) {
         if (findBookIndexInBorrowed(book.getBookId()) == -1) {
@@ -457,6 +653,11 @@ public class LibraryManagementSystem {
         if (index != -1) {
             borrowed.remove(index);
         }
+    }
+
+    private static void removeFromIndexIfPresent(Book book) {
+        BookIndexEntry entry = new BookIndexEntry(book.getBookId(), book);
+        bookIndex.delete(entry, bookIdComparator);
     }
 
     private static void removeFromLibraryIfPresent(Book book) {

@@ -4,7 +4,6 @@ import java.util.Comparator;
 
 /**
  * Comparator for BookIndexEntry, ordered by bookId (case-insensitive).
- * This matches the course requirement for a comparator-based BST.
  */
 public class BookIdComparator implements Comparator<BookIndexEntry> {
 
