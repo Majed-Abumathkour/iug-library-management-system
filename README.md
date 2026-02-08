@@ -1,74 +1,91 @@
-# iug-library-management-system
-A Java Application — Data Structures and Algorithms Practical (CSCI2109) — Final Project
-# Library Management System (CSCI2109)
+﻿# Library Management System (CSCI2109)
 
-[YouTube Playlist](https://youtube.com/playlist?list=PLXDhlGKpiSWDIDrEV_axVc3wtwxe1PTHc&si=w4ZxclcVpTjPvXf1)
+Java console application for the Data Structures and Algorithms Practical course at IUG.
 
-This repository contains a Java console application for the Data Structures and Algorithms Practical course (CSCI2109). The project is delivered in phases. Phase 1 builds the core library features using fixed-size arrays. Phase 2 refactors the storage to custom linear data structures and adds waitlists, undo, and service desk requests.
+## YouTube
+- Playlist: [Project Playlist](https://youtube.com/playlist?list=PLXDhlGKpiSWDIDrEV_axVc3wtwxe1PTHc&si=w4ZxclcVpTjPvXf1)
+- Phase 1 recording: [Phase 1 Video](https://youtu.be/jPPWh9m_pAs)
+- Phase 2 recording: [Phase 2 Video](https://youtu.be/8KjgnrdmABo)
+- Phase 3 recording: [Phase 3 Video](https://youtube.com/)
+
+## Project Overview
+This project is implemented in phases:
+- Phase 1: core library features using array-based storage.
+- Phase 2: refactor to custom linear data structures and add undo, waitlist, and requests.
+- Phase 3: add a comparator-based Binary Search Tree index for sorted output and faster ID-based operations.
 
 ## Project Structure
-- `src/librarymanagementsystem/LibraryManagementSystem.java` - Main menu, input handling, and feature logic.
-- `src/librarymanagementsystem/Book.java` - Book model and waitlist management.
-- `src/librarymanagementsystem/Action.java` - Undo action record (Phase 2).
-- `src/librarymanagementsystem/Request.java` - Service desk request record (Phase 2).
-- `src/librarymanagementsystem/datastructures/` - Custom data structures:
-  - `ArrayList.java`
-  - `LinkedList.java`
-  - `Stack.java`
-  - `Queue.java`
+- `src/librarymanagementsystem/LibraryManagementSystem.java`: main menu, input handling, and integration logic.
+- `src/librarymanagementsystem/Book.java`: book model and per-book waitlist behavior.
+- `src/librarymanagementsystem/Action.java`: undo action model with typed factory methods.
+- `src/librarymanagementsystem/Request.java`: service desk request model.
+- `src/librarymanagementsystem/datastructures/`: custom linear data structures.
+- `src/librarymanagementsystem/trees/`: Phase 3 tree index classes.
 
-## How To Run
-- Open the project in NetBeans, or
-- Run with Ant:
-  - `ant -f build.xml`
+## Custom Data Structures Used
+- `ArrayList<E>`: core storage for library inventory and borrowed books.
+- `LinkedList<E>`: waitlists and internal base for stack/queue operations.
+- `Stack<E>`: undo history (LIFO).
+- `Queue<E>`: request processing order and BFS traversal support.
+- `BinaryTree<E>`: Phase 3 BST index for book IDs.
 
-## Phase 1 (Array-Based)
-Phase 1 implements a basic library system using fixed-size arrays.
-
-Features:
+## Phase 1 Features
 - Add books with unique IDs.
 - Borrow books with availability checks.
-- Return borrowed books.
-- View library inventory.
+- Return books.
+- View full library inventory.
 - View borrowed books.
 
-Validation rules:
-- No empty ID/title.
-- No duplicate book IDs.
-- Cannot borrow non-existent books.
-- Cannot borrow already borrowed books.
-- Cannot return books that are not borrowed.
+## Phase 2 Features
+- Replace fixed arrays with custom `ArrayList`.
+- Add per-book waitlist using custom `LinkedList`.
+- Auto-assign returned books to first waitlisted user.
+- Add Undo Last Action using custom `Stack`.
+- Add request queue using custom `Queue`.
 
-Recording:
-- [Phase 1 Video](https://youtu.be/jPPWh9m_pAs)
+## Phase 3 Features
+- Add BST index classes:
+- `BookIndexEntry` for key-value style entries (`bookId` + `Book`).
+- `BookIdComparator` for comparator-based ordering.
+- `BinaryTree` for insert, delete, contains, traversals, range search, and height.
+- Add menu options:
+- Remove Book.
+- View inventory sorted by book ID (`InOrder`).
+- Search book by ID (`contains`).
+- Find books by ID range (`rangeSearch` with pruning).
+- Tree Explorer:
+- InOrder, PreOrder, PostOrder, Breadth-first traversal.
+- Tree height.
+- Keep `ArrayList` storage and BST index synchronized on add, remove, and undo.
 
-## Phase 2 (Refactor  Data Structures)
-Phase 2 refactors the core storage to dynamic linear data structures and adds new features.
+## How To Run
+From project root:
 
-Refactoring:
-- Replace fixed arrays with a custom `ArrayList` for library and borrowed storage.
-- Remove manual counters and rely on list size.
+```powershell
+javac -d build\classes (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
+java -cp build\classes librarymanagementsystem.LibraryManagementSystem
+```
 
-New features:
-- Waitlist per book using a custom `LinkedList` (FIFO order).
-- Automatic assignment to the first waitlisted user when a book is returned.
-- Undo last action using a custom `Stack` (LIFO order).
-- Service desk requests using a custom `Queue` (FIFO order).
-- Updated menu options to include waitlist, undo, and requests.
+Or run with Ant in NetBeans using the project `build.xml`.
 
-Integration behavior:
-- Borrow/return validation is reused by request processing.
-- Undo restores availability, borrowed list, and waitlist state correctly.
-
-Recording:
-- [Phase 2 Video](https://youtu.be/8KjgnrdmABo)
-
-## Data Structures (Custom Implementations)
-- ArrayList: dynamic array with resize logic.
-- LinkedList: singly linked list with head and tail.
-- Stack: LIFO built on LinkedList (push/pop at head).
-- Queue: FIFO built on LinkedList (enqueue at tail, dequeue at head).
+## Main Menu (Current)
+1. Add Book
+2. Remove Book
+3. Borrow Book
+4. Return Book
+5. View Library Inventory (Original)
+6. View Borrowed Books
+7. Join Waitlist
+8. Undo Last Action
+9. Add Request
+10. Process Next Request
+11. View Pending Requests
+12. View Inventory Sorted by Book ID (BST InOrder)
+13. Search Book by ID (BST contains)
+14. Find Books by ID Range (BST rangeSearch)
+15. Tree Explorer (Traversals + Height)
+16. Exit
 
 ## Notes
-- Only linear data structures are used.
-- No built-in Java collections (Stack/Queue/LinkedList) or hash-based structures.
+- Core storage operations use custom data structures.
+- No built-in Java collection implementations are used for stack/queue/list behavior in project logic.
