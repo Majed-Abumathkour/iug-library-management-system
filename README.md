@@ -6,7 +6,7 @@ Java console application for the Data Structures and Algorithms Practical course
 - Playlist: [Project Playlist](https://youtube.com/playlist?list=PLXDhlGKpiSWDIDrEV_axVc3wtwxe1PTHc&si=w4ZxclcVpTjPvXf1)
 - Phase 1 recording: [Phase 1 Video](https://youtu.be/jPPWh9m_pAs)
 - Phase 2 recording: [Phase 2 Video](https://youtu.be/8KjgnrdmABo)
-- Phase 3 recording: [Phase 3 Video](https://youtube.com/)
+- Phase 3 recording: [Phase 3 Video](https://youtu.be/43n8AggonwA)
 
 ## Project Overview
 This project is implemented in phases:
